@@ -1,0 +1,123 @@
+# Supplemental documentation. FastAPI's generated OpenAPI (/openapi.json) is
+# the source of truth; tests/test_service.py fails if this file drifts from it.
+# User administration: the admin role grants ReadUsers and ManageUsers.
+feature: user
+endpoints:
+  - path: /api/v1/users
+    method: POST
+    summary: Create a user
+    authentication: bearer
+    permissions: [ManageUsers]
+    request:
+      content_type: application/json
+      schema:
+        email: { type: string, format: email, required: true }
+        password: { type: string, required: true, min_length: 8, max_length: 128 }
+        full_name: { type: string, required: false, max_length: 200 }
+        roles: { type: array, items: [viewer, editor, admin], default: [viewer] }
+        is_active: { type: boolean, default: true }
+      example: { email: bob@example.com, password: a-long-passphrase, roles: [editor] }
+    responses:
+      "201":
+        description: User created
+      "401":
+        description: Missing, invalid or expired access token
+      "403":
+        description: Missing the ManageUsers permission
+      "409":
+        description: The email is already registered
+      "422":
+        description: Invalid email, password, unknown role or unknown fields
+
+  - path: /api/v1/users
+    method: GET
+    summary: List users
+    authentication: bearer
+    permissions: [ReadUsers]
+    request:
+      query:
+        limit: { type: integer, default: 20, minimum: 1, maximum: 100 }
+        offset: { type: integer, default: 0, minimum: 0 }
+    responses:
+      "200":
+        description: A page of users, oldest first
+        example:
+          success: true
+          message: Users retrieved
+          data: { items: [], total: 0, limit: 20, offset: 0 }
+      "401":
+        description: Missing, invalid or expired access token
+      "403":
+        description: Missing the ReadUsers permission
+      "422":
+        description: Invalid pagination parameters
+
+  - path: /api/v1/users/{user_id}
+    method: GET
+    summary: Get a user
+    authentication: bearer
+    permissions: [ReadUsers]
+    request:
+      path:
+        user_id: { type: string, format: uuid }
+    responses:
+      "200":
+        description: User retrieved
+      "401":
+        description: Missing, invalid or expired access token
+      "403":
+        description: Missing the ReadUsers permission
+      "404":
+        description: No user with this id
+        example: { success: false, message: User not found, error_code: USER_NOT_FOUND }
+      "422":
+        description: The id is not a UUID
+
+  - path: /api/v1/users/{user_id}
+    method: PATCH
+    summary: Update a user
+    authentication: bearer
+    permissions: [ManageUsers]
+    request:
+      content_type: application/json
+      schema:
+        email: { type: string, format: email, nullable: false }
+        full_name: { type: string, max_length: 200, nullable: true }
+        roles: { type: array, items: [viewer, editor, admin], nullable: false }
+        is_active: { type: boolean, nullable: false }
+        password: { type: string, min_length: 8, max_length: 128, nullable: false }
+      notes: >
+        At least one field is required. Only submitted fields change. Role and
+        status changes apply to the user's next token (tokens last up to
+        AUTH_ACCESS_TOKEN_TTL_SECONDS); a disabled user is refused by /auth/me at once.
+    responses:
+      "200":
+        description: User updated
+      "401":
+        description: Missing, invalid or expired access token
+      "403":
+        description: Missing the ManageUsers permission
+      "404":
+        description: No user with this id
+      "409":
+        description: The email is taken, or an admin tried to change their own roles or status
+        example: { success: false, message: "You cannot change your own roles or status...", error_code: SELF_LOCKOUT }
+      "422":
+        description: Empty body, null required field, unknown role or invalid values
+
+  - path: /api/v1/users/{user_id}
+    method: DELETE
+    summary: Delete a user
+    authentication: bearer
+    permissions: [ManageUsers]
+    responses:
+      "204":
+        description: Deleted; no body
+      "401":
+        description: Missing, invalid or expired access token
+      "403":
+        description: Missing the ManageUsers permission
+      "404":
+        description: No user with this id
+      "409":
+        description: An admin tried to delete themselves

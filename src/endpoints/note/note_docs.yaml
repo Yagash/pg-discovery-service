@@ -1,0 +1,119 @@
+# Supplemental documentation. FastAPI's generated OpenAPI (/openapi.json) is
+# the source of truth; tests/test_service.py fails if this file drifts from it.
+# Every endpoint needs a bearer access token; viewer can read, editor can manage.
+feature: note
+endpoints:
+  - path: /api/v1/notes
+    method: POST
+    summary: Create a note
+    authentication: bearer
+    permissions: [ManageNotes]
+    request:
+      content_type: application/json
+      schema:
+        title: { type: string, required: true, min_length: 1, max_length: 200 }
+        description: { type: string, required: false, max_length: 2000 }
+      example: { title: First note, description: Optional details }
+    responses:
+      "401":
+        description: Missing, invalid or expired access token
+      "403":
+        description: Missing the ManageNotes permission
+      "201":
+        description: Note created
+        example:
+          success: true
+          message: Note created
+          data:
+            id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+            title: First note
+            description: Optional details
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+      "422":
+        description: Validation failed (400 when VALIDATION_ERROR_STATUS=400)
+      "500":
+        description: Unexpected failure
+        example: { success: false, message: Note request failed, error_code: NOTE_REQUEST_FAILED }
+
+  - path: /api/v1/notes
+    method: GET
+    summary: List note records
+    authentication: bearer
+    permissions: [ReadNotes]
+    request:
+      query:
+        limit: { type: integer, default: 20, minimum: 1, maximum: 100 }
+        offset: { type: integer, default: 0, minimum: 0 }
+    responses:
+      "401":
+        description: Missing, invalid or expired access token
+      "403":
+        description: Missing the ReadNotes permission
+      "200":
+        description: A page of records, oldest first
+        example:
+          success: true
+          message: Notes retrieved
+          data: { items: [], total: 0, limit: 20, offset: 0 }
+      "422":
+        description: Invalid pagination parameters
+
+  - path: /api/v1/notes/{note_id}
+    method: GET
+    summary: Get a note
+    authentication: bearer
+    permissions: [ReadNotes]
+    request:
+      path:
+        note_id: { type: string, format: uuid }
+    responses:
+      "401":
+        description: Missing, invalid or expired access token
+      "403":
+        description: Missing the ReadNotes permission
+      "200":
+        description: Note retrieved
+      "404":
+        description: No record with this id
+        example: { success: false, message: Note not found, error_code: NOTE_NOT_FOUND }
+      "422":
+        description: The id is not a UUID
+
+  - path: /api/v1/notes/{note_id}
+    method: PATCH
+    summary: Update a note
+    authentication: bearer
+    permissions: [ManageNotes]
+    request:
+      content_type: application/json
+      schema:
+        title: { type: string, min_length: 1, max_length: 200, nullable: false }
+        description: { type: string, max_length: 2000, nullable: true }
+      notes: At least one field is required. Only submitted fields change.
+    responses:
+      "401":
+        description: Missing, invalid or expired access token
+      "403":
+        description: Missing the ManageNotes permission
+      "200":
+        description: Note updated
+      "404":
+        description: No record with this id
+      "422":
+        description: Empty body, null title or invalid values
+
+  - path: /api/v1/notes/{note_id}
+    method: DELETE
+    summary: Delete a note
+    authentication: bearer
+    permissions: [ManageNotes]
+    responses:
+      "401":
+        description: Missing, invalid or expired access token
+      "403":
+        description: Missing the ManageNotes permission
+      "204":
+        description: Deleted; no body
+      "404":
+        description: No record with this id

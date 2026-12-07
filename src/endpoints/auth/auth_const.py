@@ -1,0 +1,17 @@
+AUTH_REGISTERED = "Account created"
+AUTH_LOGGED_IN = "Signed in"
+AUTH_ME_RETRIEVED = "Current user retrieved"
+AUTH_ME_UPDATED = "Account updated"
+
+AUTH_EMAIL_REQUIRED = "email cannot be null"
+
+AUTH_EMAIL_TAKEN = "An account with this email already exists"
+AUTH_EMAIL_TAKEN_CODE = "EMAIL_TAKEN"
+AUTH_INVALID_CREDENTIALS = "Invalid email or password"
+AUTH_INVALID_CREDENTIALS_CODE = "INVALID_CREDENTIALS"
+AUTH_ACCOUNT_UNAVAILABLE = "This account no longer exists or is disabled"
+AUTH_ACCOUNT_UNAVAILABLE_CODE = "ACCOUNT_UNAVAILABLE"
+AUTH_WRONG_PASSWORD = "The current password is incorrect"
+AUTH_WRONG_PASSWORD_CODE = "WRONG_PASSWORD"
+AUTH_REQUEST_FAILED = "Authentication request failed"
+AUTH_REQUEST_FAILED_CODE = "AUTH_REQUEST_FAILED"

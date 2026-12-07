@@ -1,0 +1,26 @@
+# Tool configuration for python-stater-template. Dependencies are in requirements*.txt.
+
+# Read by the python-backend-server CLI: openapi export, config validate, db.
+[tool.python-backend-server]
+app = "main:app"
+app_dir = "src"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["src", "tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test passwords and error-message constants are not secrets.
+"**/*_test.py" = ["S105", "S106"]
+"tests/**" = ["S105", "S106"]
+"**/*_const.py" = ["S105"]

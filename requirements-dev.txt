@@ -1,0 +1,6 @@
+-r requirements.txt
+python-backend-server[auth,postgres,testing]>=0.1.0,<0.2
+pytest>=8.0
+aiosqlite>=0.20  # tests run on SQLite by default
+pytest-mock>=3.14
+ruff>=0.6

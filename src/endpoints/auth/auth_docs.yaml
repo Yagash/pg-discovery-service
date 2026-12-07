@@ -1,0 +1,140 @@
+# Supplemental documentation. FastAPI's generated OpenAPI (/openapi.json) is
+# the source of truth; tests/test_service.py fails if this file drifts from it.
+# Users are stored in PostgreSQL (schema DB_SCHEMA, default py_auth).
+feature: auth
+endpoints:
+  - path: /api/v1/auth/register
+    method: POST
+    summary: Create an account
+    authentication: none
+    permissions: []
+    request:
+      content_type: application/json
+      schema:
+        email: { type: string, format: email, required: true, notes: stored lowercase }
+        password: { type: string, required: true, min_length: 8, max_length: 128 }
+        full_name: { type: string, required: false, max_length: 200 }
+      example: { email: alice@example.com, password: correct-horse-battery, full_name: Alice }
+      notes: New accounts get the viewer role. Admins grant other roles through /users.
+    responses:
+      "201":
+        description: Account created
+        example:
+          success: true
+          message: Account created
+          data:
+            id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+            email: alice@example.com
+            full_name: Alice
+            roles: [viewer]
+            is_active: true
+            last_login_at: null
+            created_at: "2026-01-01T00:00:00Z"
+            updated_at: "2026-01-01T00:00:00Z"
+      "409":
+        description: The email is already registered
+        example: { success: false, message: An account with this email already exists, error_code: EMAIL_TAKEN }
+      "422":
+        description: Invalid email, password too short or long, or unknown fields
+
+  - path: /api/v1/auth/login
+    method: POST
+    summary: Sign in and get an access token
+    authentication: none
+    permissions: []
+    request:
+      content_type: application/json
+      schema:
+        email: { type: string, format: email, required: true }
+        password: { type: string, required: true }
+    responses:
+      "200":
+        description: A bearer access token (RS256 JWT, typ at+jwt)
+        example:
+          success: true
+          message: Signed in
+          data: { access_token: eyJhbGciOiJSUzI1NiIs..., token_type: bearer, expires_in: 900 }
+      "401":
+        description: Unknown email, wrong password or disabled account (one response for all three)
+        example: { success: false, message: Invalid email or password, error_code: INVALID_CREDENTIALS }
+      "422":
+        description: Malformed request
+
+  - path: /api/v1/auth/me
+    method: GET
+    summary: Get the current user
+    authentication: bearer
+    permissions: []
+    responses:
+      "200":
+        description: The caller's account
+      "401":
+        description: Missing, invalid or expired token, or the account was deleted or disabled
+
+  - path: /api/v1/auth/me
+    method: PATCH
+    summary: Update the current user
+    authentication: bearer
+    permissions: []
+    request:
+      content_type: application/json
+      schema:
+        email: { type: string, format: email, nullable: false }
+        full_name: { type: string, max_length: 200, nullable: true }
+      notes: At least one field is required. Roles and is_active can only be changed by an admin.
+    responses:
+      "200":
+        description: Account updated
+      "401":
+        description: Missing or invalid token, or the account is unavailable
+      "409":
+        description: The new email is already registered
+      "422":
+        description: Empty body, null email, unknown fields or invalid values
+
+  - path: /api/v1/auth/me/password
+    method: POST
+    summary: Change the current user's password
+    authentication: bearer
+    permissions: []
+    request:
+      content_type: application/json
+      schema:
+        current_password: { type: string, required: true }
+        new_password: { type: string, required: true, min_length: 8, max_length: 128 }
+      notes: Tokens issued before the change stay valid until they expire.
+    responses:
+      "204":
+        description: Password changed; no body
+      "400":
+        description: The current password is wrong
+        example: { success: false, message: The current password is incorrect, error_code: WRONG_PASSWORD }
+      "401":
+        description: Missing or invalid token, or the account is unavailable
+      "422":
+        description: New password too short or long
+
+  - path: /api/v1/auth/me
+    method: DELETE
+    summary: Delete the current user's account
+    authentication: bearer
+    permissions: []
+    responses:
+      "204":
+        description: Account deleted; no body
+      "401":
+        description: Missing or invalid token, or the account is unavailable
+
+  - path: /api/v1/auth/jwks.json
+    method: GET
+    summary: Public keys that verify access tokens
+    authentication: none
+    permissions: []
+    responses:
+      "200":
+        description: >
+          A JWKS document (public keys only). Point other services' JWT_JWKS_URL
+          here so they accept this service's tokens.
+        example:
+          keys:
+            - { kty: RSA, n: "0vx7agoebGcQ...", e: AQAB, kid: "NzbLsXh8uDCcd...", use: sig, alg: RS256 }
